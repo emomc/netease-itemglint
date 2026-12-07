@@ -1,0 +1,29 @@
+{
+    "format_version": 2,
+    "header": {
+        "description": "ItemGlint 网易基岩版兼容移植：青色/粉色动态手持物品边缘辉光。",
+        "min_engine_version": [
+            1,
+            18,
+            0
+        ],
+        "name": "ItemGlint - 资源包",
+        "uuid": "bc9a91a0-1b7d-47a3-bb24-9f558587d01d",
+        "version": [
+            1,
+            2,
+            0
+        ]
+    },
+    "modules": [
+        {
+            "type": "resources",
+            "uuid": "3617d2f2-7eaa-4463-a405-8bc46bfa269a",
+            "version": [
+                1,
+                2,
+                0
+            ]
+        }
+    ]
+}

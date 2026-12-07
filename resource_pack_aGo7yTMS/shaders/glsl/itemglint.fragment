@@ -1,0 +1,89 @@
+// __multiversion__
+// Bedrock approximation of ItemGlint's first-person held-item outline.
+
+precision highp float;
+
+#include "fragmentVersionCentroidUV.h"
+#include "uniformPerFrameConstants.h"
+#include "util.h"
+
+LAYOUT_BINDING(0) uniform sampler2D TEXTURE_0; // rendered scene
+LAYOUT_BINDING(2) uniform sampler2D TEXTURE_2; // scene depth
+
+// Primary RGB + intensity.
+uniform vec4 EXTRA_VECTOR1;
+// Secondary RGB + near-depth threshold.
+uniform vec4 EXTRA_VECTOR2;
+// Width, height, inverse width, inverse height.
+uniform vec4 EXTRA_VECTOR4;
+
+float nearMask(vec2 coord)
+{
+    float depth = texture2D(TEXTURE_2, coord).r;
+    return 1.0 - smoothstep(EXTRA_VECTOR2.a - 0.012, EXTRA_VECTOR2.a, depth);
+}
+
+float colorDifference(vec3 centerColor, vec2 coord)
+{
+    return length(centerColor - texture2D(TEXTURE_0, coord).rgb);
+}
+
+void main()
+{
+    vec4 baseColor = texture2D(TEXTURE_0, uv);
+    vec2 pixel = max(EXTRA_VECTOR4.zw, vec2(1.0 / 4096.0));
+
+    float centerNear = nearMask(uv);
+    float nearAround = 0.0;
+    float farAround = 0.0;
+    float colorEdge = 0.0;
+
+    vec2 offset1 = pixel * 2.0;
+    vec2 offset2 = pixel * 5.0;
+    vec2 offset3 = pixel * 9.0;
+
+    vec2 sampleCoord = clamp(uv + vec2(offset1.x, 0.0), 0.0, 1.0);
+    nearAround = max(nearAround, nearMask(sampleCoord));
+    farAround = max(farAround, 1.0 - nearMask(sampleCoord));
+    colorEdge = max(colorEdge, colorDifference(baseColor.rgb, sampleCoord));
+
+    sampleCoord = clamp(uv - vec2(offset1.x, 0.0), 0.0, 1.0);
+    nearAround = max(nearAround, nearMask(sampleCoord));
+    farAround = max(farAround, 1.0 - nearMask(sampleCoord));
+    colorEdge = max(colorEdge, colorDifference(baseColor.rgb, sampleCoord));
+
+    sampleCoord = clamp(uv + vec2(0.0, offset1.y), 0.0, 1.0);
+    nearAround = max(nearAround, nearMask(sampleCoord));
+    farAround = max(farAround, 1.0 - nearMask(sampleCoord));
+    colorEdge = max(colorEdge, colorDifference(baseColor.rgb, sampleCoord));
+
+    sampleCoord = clamp(uv - vec2(0.0, offset1.y), 0.0, 1.0);
+    nearAround = max(nearAround, nearMask(sampleCoord));
+    farAround = max(farAround, 1.0 - nearMask(sampleCoord));
+    colorEdge = max(colorEdge, colorDifference(baseColor.rgb, sampleCoord));
+
+    nearAround = max(nearAround, nearMask(clamp(uv + vec2(offset2.x, offset2.y), 0.0, 1.0)));
+    nearAround = max(nearAround, nearMask(clamp(uv + vec2(-offset2.x, offset2.y), 0.0, 1.0)));
+    nearAround = max(nearAround, nearMask(clamp(uv + vec2(offset2.x, -offset2.y), 0.0, 1.0)));
+    nearAround = max(nearAround, nearMask(clamp(uv - vec2(offset2.x, offset2.y), 0.0, 1.0)));
+
+    nearAround = max(nearAround, nearMask(clamp(uv + vec2(offset3.x, 0.0), 0.0, 1.0)) * 0.55);
+    nearAround = max(nearAround, nearMask(clamp(uv - vec2(offset3.x, 0.0), 0.0, 1.0)) * 0.55);
+    nearAround = max(nearAround, nearMask(clamp(uv + vec2(0.0, offset3.y), 0.0, 1.0)) * 0.55);
+    nearAround = max(nearAround, nearMask(clamp(uv - vec2(0.0, offset3.y), 0.0, 1.0)) * 0.55);
+
+    float depthEdge = max(nearAround * (1.0 - centerNear), centerNear * farAround * 0.65);
+
+    // Fallback for devices whose first-person item does not write depth.
+    float sideRegion = smoothstep(0.03, 0.22, abs(uv.x - 0.5));
+    float lowerRegion = 1.0 - smoothstep(0.72, 0.98, uv.y);
+    float fallbackEdge = smoothstep(0.20, 0.72, colorEdge) * sideRegion * lowerRegion;
+
+    float animatedMix = 0.5 + 0.5 * sin(TIME * 3.2 + uv.x * 18.0 + uv.y * 24.0);
+    vec3 glintColor = mix(EXTRA_VECTOR1.rgb, EXTRA_VECTOR2.rgb, animatedMix);
+    float outline = clamp(depthEdge + fallbackEdge * 0.45, 0.0, 1.0);
+    float pulse = 0.82 + 0.18 * sin(TIME * 4.0);
+
+    vec3 result = baseColor.rgb + glintColor * outline * EXTRA_VECTOR1.a * pulse;
+    gl_FragColor = vec4(result, baseColor.a);
+}

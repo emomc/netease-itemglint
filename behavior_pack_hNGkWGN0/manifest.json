@@ -1,0 +1,39 @@
+{
+    "format_version": 2,
+    "header": {
+        "description": "ItemGlint 网易基岩版兼容移植：为手持物品提供动态边缘辉光。",
+        "min_engine_version": [
+            1,
+            18,
+            0
+        ],
+        "name": "ItemGlint - 行为包",
+        "uuid": "ef0c441c-d7ff-4827-803c-94833b995251",
+        "version": [
+            1,
+            2,
+            0
+        ]
+    },
+    "modules": [
+        {
+            "type": "data",
+            "uuid": "c1f9a49d-a1ef-443a-a363-54c252b950e9",
+            "version": [
+                1,
+                2,
+                0
+            ]
+        }
+    ],
+    "dependencies": [
+        {
+            "uuid": "bc9a91a0-1b7d-47a3-bb24-9f558587d01d",
+            "version": [
+                1,
+                2,
+                0
+            ]
+        }
+    ]
+}
